@@ -20,37 +20,31 @@ import rickiewars.guishop.command.GuiShopPermission;
 import rickiewars.guishop.errors.CommandErrors;
 import rickiewars.guishop.shop.gui.SelectShopMenu;
 
+import java.util.List;
 import java.util.function.UnaryOperator;
 
 public interface GUIShopMainCommand {
-    static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext commandRegistryAccess, Commands.CommandSelection registrationEnvironment){
-        var root = dispatcher.getRoot();
-        boolean shopExists = root.getChildren().stream().anyMatch(
-            node -> node.getName().equals("shop")
-        );
-        boolean buyExists = root.getChildren().stream().anyMatch(
-            node -> node.getName().equals("buy")
-        );
-        boolean tradeExists = root.getChildren().stream().anyMatch(
-            node -> node.getName().equals("buy")
-        );
+    List<String> ALIASES = List.of("shop", "buy", "trade");
 
-        dispatcher.register(buildTree("guishop"));
-        if (!shopExists) dispatcher.register(buildTree("shop"));
-        if (!buyExists) dispatcher.register(buildTree("buy"));
-        if (!tradeExists) dispatcher.register(buildTree("trade"));
+    static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext commandRegistryAccess, Commands.CommandSelection registrationEnvironment){
+        dispatcher.register(buildTree("guishop")
+            .then(Commands.literal("help")
+                .requires(GuiShopPermission.HELP.require())
+                .executes(GUIShopMainCommand::runHelp)));
+
+        // Aliases never take over a command another mod already registered.
+        for (String alias : ALIASES) {
+            if (dispatcher.getRoot().getChild(alias) == null) dispatcher.register(buildTree(alias));
+        }
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> buildTree(String literal) {
         return Commands.literal(literal)
             .requires(GuiShopPermission.MAIN.require())
-            .executes(GUIShopMainCommand::run)
-            .then(Commands.literal("help")
-                .requires(GuiShopPermission.HELP.require())
-                .executes(GUIShopMainCommand::runHelp))
             .executes(GUIShopMainCommand::run);
     }
 
+    /// The help page of /guishop.
     private static int runHelp(CommandContext<CommandSourceStack> context) {
         String aboutMsg = """
             GUIShop by Rickiewars is running!
@@ -59,15 +53,15 @@ public interface GUIShopMainCommand {
             """;
         String git = "https://github.com/rickiewars/gui-shop";
         String help = """
-            /shop additem <shopName> <itemName> <itemId> <buyPrice> <sellPrice> [Description] [componentData] [qty1:qt2:...:qt5]
-            /shop removeitem <shopName> <itemName>
-            /shop create <shopName>
-            /shop delete <shopName>
-            /shop list
-            /shop list [shopName]
-            /shop open <shopName>
-            /shop forcesave
-            /shop reload""";
+            /guishop additem <shopName> <itemName> <itemId> <buyPrice> <sellPrice> [Description] [componentData] [qty1:qt2:...:qt5]
+            /guishop removeitem <shopName> <itemName>
+            /guishop create <shopName>
+            /guishop delete <shopName>
+            /guishop list
+            /guishop list [shopName]
+            /guishop open <shopName>
+            /guishop forcesave
+            /guishop reload""";
 
         UnaryOperator<Style> uriStyle = (style) -> style.withClickEvent(MinecraftCompat.clickEventOpenUrl(git));
 

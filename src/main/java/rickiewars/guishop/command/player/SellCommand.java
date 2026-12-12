@@ -1,6 +1,7 @@
 package rickiewars.guishop.command.player;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandBuildContext;
@@ -18,14 +19,33 @@ import rickiewars.guishop.errors.CommandErrors;
 import rickiewars.guishop.shop.Shop;
 import rickiewars.guishop.shop.ShopItem;
 
+import java.util.List;
+
 public interface SellCommand {
+	List<String> ALIASES = List.of("sell");
+
 	static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext commandRegistryAccess, Commands.CommandSelection registrationEnvironment) {
-		dispatcher.register(Commands.literal("sell")
+		dispatcher.register(Commands.literal("guishop").then(buildTree("sell")));
+
+		// Aliases never take over a command another mod already registered.
+		for (String alias : ALIASES) {
+			if (dispatcher.getRoot().getChild(alias) == null) dispatcher.register(buildTree(alias));
+		}
+	}
+
+	private static LiteralArgumentBuilder<CommandSourceStack> buildTree(String literal) {
+		return Commands.literal(literal)
 				.requires(GuiShopPermission.SELL.require())
+				.executes(SellCommand::openShops)
 				.then(Commands.literal("hand")
 						.requires(GuiShopPermission.SELL_HAND.require())
-						.executes(SellCommand::sellHand))
-		);
+						.executes(SellCommand::sellHand));
+	}
+
+	private static int openShops(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+		if (context.getSource().getPlayer() == null) throw CommandErrors.NEED_PLAYER.create();
+
+		return GUIShopMainCommand.run(context);
 	}
 
 	private static int sellHand(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {

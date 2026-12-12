@@ -24,11 +24,43 @@ import rickiewars.guishop.command.economy.subcommands.GuiShopBalanceCommands;
 import rickiewars.guishop.command.suggestions.CurrencySuggestionProvider;
 import rickiewars.guishop.errors.CommandErrors;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 
 public interface GUIShopBalanceCommand {
+    List<String> ALIASES = List.of("balance", "money");
 
-    static LiteralArgumentBuilder<CommandSourceStack> getBalanceNode(String literal) {
+    static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext commandRegistryAccess, Commands.CommandSelection registrationEnvironment) {
+        if (!GUIShop.config.economyCommandsEnabled()) return;
+
+        dispatcher.register(Commands.literal("guishop").then(buildTree("balance")));
+
+        // Aliases never take over a command another mod already registered.
+        List<String> registeredDefaults = new ArrayList<>();
+        for (String defaultAlias : ALIASES) {
+            if (dispatcher.getRoot().getChild(defaultAlias) != null) continue;
+            dispatcher.register(buildTree(defaultAlias));
+            registeredDefaults.add(defaultAlias);
+        }
+
+        String alias = GUIShop.config.command != null ? GUIShop.config.command.alias : "";
+        if (alias.startsWith("/")) alias = alias.substring(1);
+        if (alias.isEmpty() || registeredDefaults.contains(alias)) return;
+
+        if (dispatcher.getRoot().getChild(alias) != null) {
+            GUIShop.LOGGER.warn(
+                "The configured balance alias '{}' was not registered, because a command with that name already exists. "
+                    + "Choose another alias in the 'command' section of config.json.",
+                alias
+            );
+            return;
+        }
+
+        dispatcher.register(buildTree(alias));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> buildTree(String literal) {
         return Commands.literal(literal)
             .requires(GuiShopPermission.BALANCE.require())
             .executes(GUIShopBalanceCommand::showAllBalances)
@@ -40,22 +72,6 @@ public interface GUIShopBalanceCommand {
                 .then(GUIShopBalanceRemoveCommand.register())
                 .then(GUIShopBalanceSendCommand.register())
             );
-    }
-
-    static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext commandRegistryAccess, Commands.CommandSelection registrationEnvironment) {
-        if (!GUIShop.config.economyCommandsEnabled()) return;
-
-        dispatcher.register(
-            Commands.literal("guishop").then(getBalanceNode("balance"))
-        );
-
-        String alias = GUIShop.config.command != null ? GUIShop.config.command.alias : "";
-        if (!alias.isEmpty()) {
-            if (alias.startsWith("/")) alias = alias.substring(1);
-
-            // Redirect doesn't work correctly for some reason, so I just register the node again under the alias
-            dispatcher.register(getBalanceNode(alias));
-        }
     }
 
     private static int showAllBalances(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {

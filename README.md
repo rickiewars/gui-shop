@@ -66,7 +66,24 @@ users/groups with the specific permission
 | Send your money to another player       | `/guishop balance <currency> send <playerName> <amount>`                                     | `guishop.balance.send`   |
 | Increase a player's balance             | `/guishop balance <currency> add <playerName> <amount>`                                      | `guishop.balance.add`    |
 | Decrease a player's balance             | `/guishop balance <currency> remove <playerName> <amount>`                                   | `guishop.balance.remove` |
-| Sell the item in your hand              | `/sell hand`                                                                                 | `guishop.sell.hand`      |
+| Open the shop menu to sell              | `/guishop sell`                                                                              | `guishop.sell`           |
+| Sell the item in your hand              | `/guishop sell hand`                                                                         | `guishop.sell.hand`      |
+
+### Aliases
+`/shop`, `/buy` and `/trade` are aliases for `/guishop`, they open the shop menu. The other subcommands
+(`create`, `list`, ...) only exist under `/guishop`.
+
+`/balance` and `/money` are aliases for `/guishop balance` and include all of its subcommands, for
+example `/money <currency> send <playerName> <amount>`.
+
+`/sell` is an alias for `/guishop sell` and includes all of its subcommands, so `/sell` opens the shop
+menu and `/sell hand` sells the item in your hand.
+
+You can add one more name for the balance command with `command.alias`, see [Main configuration](#main-configuration).
+
+> Aliases use the same permissions as the command they stand in for. An alias is skipped if a command
+> with that name is already registered when GuiShop registers its own. Clashes depend on the mod load
+> order because a mod that registers the same command name after GuiShop can still clash with the alias.
 
 ### Commands examples
 Create a shop: `/guishop create "Test shop"`"
@@ -158,6 +175,11 @@ re-entered by hand.
 `economyDisabled`, `database` and `economy` configure the **built-in** economy provider. Set
 `economyDisabled` to `true` if you only use another economy mod; the rest of that block is then
 ignored.
+
+`command.alias` adds one extra name for the balance command, for example `"alias": "bal"` makes
+`/bal` work (a leading `/` is allowed). This alias is in addition to the existing `/balance` and
+`/money` aliases. Set `command.disabled` to `true` to turn off
+the balance command and all of its aliases.
 
 `economyProviders` selects which economies the shops actually use. It maps `mod_id:currency_id` to a
 list of `account_id`s. That can be an external economy mod that uses the

@@ -1,6 +1,10 @@
 package rickiewars.guishop.command.player;
 
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.tree.CommandNode;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -55,15 +59,50 @@ public class GUIShopMainCommandTest extends CommandTestBase {
         var result = dispatch(context, "guishop help");
 
         assertTrue(context, result.anyMessageContains("GUIShop by Rickiewars is running!"), "expected the intro text");
-        assertTrue(context, result.anyMessageContains("/shop additem"), "expected the usage text");
+        assertTrue(context, result.anyMessageContains("/guishop additem"), "expected the usage text");
+        assertFalse(context, result.anyMessageContains("/shop additem"), "/shop has no subcommands, the help must not suggest them");
         context.succeed();
     }
 
     @GameTest
     public void mainRegistersAliasesForShopBuyAndTrade(GameTestHelper context) {
-        var result = dispatch(context, "buy help");
+        Shop shop = new Shop("stocked_shop", "Stocked Shop");
+        shop.getItems().add(new ShopItem("Sword", new MinecraftItemStack(new ItemStack(Items.DIAMOND_SWORD)), 20, 10, null, List.of()));
+        GUIShop.shops.add(shop);
 
-        assertTrue(context, result.anyMessageContains("GUIShop by Rickiewars is running!"), "the 'buy' alias should route to the same command tree");
+        for (String alias : GUIShopMainCommand.ALIASES) {
+            var result = dispatch(context, alias, playerSource(mockPlayer(context)));
+
+            assertTrue(context, result.success, "expected '/" + alias + "' to open the menu");
+        }
+        context.succeed();
+    }
+
+    @GameTest
+    public void aliasesHaveNoHelpSubcommand(GameTestHelper context) {
+        var dispatcher = new CommandDispatcher<CommandSourceStack>();
+
+        GUIShopMainCommand.register(dispatcher, null, null);
+
+        assertTrue(context, dispatcher.getRoot().getChild("guishop").getChild("help") != null, "'/guishop help' should exist");
+        for (String alias : GUIShopMainCommand.ALIASES) {
+            assertTrue(context, dispatcher.getRoot().getChild(alias).getChild("help") == null, "'/" + alias + " help' should not exist, /help already lists the aliases");
+        }
+        context.succeed();
+    }
+
+    @GameTest
+    public void mainRegistersEveryAliasWithoutDependingOnTheOthers(GameTestHelper context) {
+        var dispatcher = new CommandDispatcher<CommandSourceStack>();
+        // Another mod owns "buy". The other aliases must be registered regardless.
+        dispatcher.register(Commands.literal("buy").executes(c -> 1));
+        CommandNode<CommandSourceStack> otherModsBuy = dispatcher.getRoot().getChild("buy");
+
+        GUIShopMainCommand.register(dispatcher, null, null);
+
+        assertTrue(context, otherModsBuy.getChildren().isEmpty(), "'buy' of the other mod should not get our subcommands merged into it");
+        assertTrue(context, dispatcher.getRoot().getChild("shop") != null, "'shop' should be registered");
+        assertTrue(context, dispatcher.getRoot().getChild("trade") != null, "'trade' should be registered");
         context.succeed();
     }
 
