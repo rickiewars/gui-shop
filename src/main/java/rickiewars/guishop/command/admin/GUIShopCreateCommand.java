@@ -1,12 +1,12 @@
 package rickiewars.guishop.command.admin;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 import rickiewars.guishop.GUIShop;
 import rickiewars.guishop.command.GuiShopPermission;
@@ -17,12 +17,12 @@ public interface GUIShopCreateCommand {
         dispatcher.register(Commands.literal("guishop")
                 .then(Commands.literal("create")
                     .requires(GuiShopPermission.CREATE_SHOP.require())
-                    .then(Commands.argument("shopName", StringArgumentType.string())
+                    .then(Commands.argument("shopName", StringArgument.string())
                         .executes(GUIShopCreateCommand::run))));
     }
 
     static int run(CommandContext<CommandSourceStack> context){
-        var shopName = StringArgumentType.getString(context, "shopName");
+        var shopName = StringArgument.getString(context, "shopName");
 
         var existingIds = new java.util.HashSet<String>();
         GUIShop.shops.forEach(s -> existingIds.add(s.getId()));

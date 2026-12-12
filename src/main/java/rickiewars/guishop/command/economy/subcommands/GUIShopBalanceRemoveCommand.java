@@ -1,6 +1,5 @@
 package rickiewars.guishop.command.economy.subcommands;
 
-import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -11,6 +10,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.LongArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import rickiewars.guishop.api.economy.impl.EconomyCompat;
@@ -24,7 +24,7 @@ public interface GUIShopBalanceRemoveCommand {
         return Commands.literal("remove")
             .requires(GuiShopPermission.BALANCE_REMOVE.require())
             .then(Commands.argument("player", EntityArgument.player())
-                .then(Commands.argument("amount", LongArgumentType.longArg(-1))
+                .then(Commands.argument("amount", LongArgument.longArg(-1))
                     .executes(GUIShopBalanceRemoveCommand::run)
                 ));
     }
@@ -33,7 +33,7 @@ public interface GUIShopBalanceRemoveCommand {
         ServerPlayer player = EntityArgument.getPlayer(context, "player");
         EconomyCurrency currency = GuiShopBalanceCommands.getCurrency(context);
 
-        BigInteger amount = BigInteger.valueOf(LongArgumentType.getLong(context, "amount"));
+        BigInteger amount = BigInteger.valueOf(LongArgument.getLong(context, "amount"));
         if (amount.compareTo(BigInteger.ZERO) <= 0) throw CommandErrors.AMOUNT_MUST_BE_POSITIVE.create();
 
         EconomyAccount account = currency.provider().getDefaultAccount(player, currency);

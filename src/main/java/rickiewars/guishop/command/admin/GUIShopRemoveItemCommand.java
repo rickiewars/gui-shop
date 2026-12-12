@@ -1,13 +1,13 @@
 package rickiewars.guishop.command.admin;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 import rickiewars.guishop.command.GuiShopPermission;
 import rickiewars.guishop.command.suggestions.ShopNameSuggestionProvider;
@@ -19,15 +19,15 @@ public interface GUIShopRemoveItemCommand {
         dispatcher.register(Commands.literal("guishop")
             .then(Commands.literal("removeitem")
                 .requires(GuiShopPermission.REMOVE_ITEM.require())
-                .then(Commands.argument("shopName", StringArgumentType.string())
-                    .suggests(new ShopNameSuggestionProvider())
-                    .then(Commands.argument("itemName", StringArgumentType.string())
+                .then(Commands.argument("shopName", StringArgument.string())
+                    .suggests(ShopNameSuggestionProvider.create())
+                    .then(Commands.argument("itemName", StringArgument.string())
                         .executes(GUIShopRemoveItemCommand::run)))));
     }
 
     static int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        String shopName = StringArgumentType.getString(context, "shopName");
-        String itemName = StringArgumentType.getString(context, "itemName");
+        String shopName = StringArgument.getString(context, "shopName");
+        String itemName = StringArgument.getString(context, "itemName");
 
         Shop foundShop = Shop.findByName(shopName);
         if (foundShop == null) throw CommandErrors.SHOP_NOT_FOUND.create(shopName);

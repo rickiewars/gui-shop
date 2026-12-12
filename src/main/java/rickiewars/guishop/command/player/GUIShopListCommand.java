@@ -1,13 +1,13 @@
 package rickiewars.guishop.command.player;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 import org.apache.commons.lang3.StringUtils;
 import rickiewars.guishop.GUIShop;
@@ -23,8 +23,8 @@ public interface GUIShopListCommand {
             .then(Commands.literal("list")
                 .requires(GuiShopPermission.LIST.require())
                 .executes(GUIShopListCommand::runAllShops)
-                .then(Commands.argument("shopName", StringArgumentType.string())
-                    .suggests(new ShopNameSuggestionProvider())
+                .then(Commands.argument("shopName", StringArgument.string())
+                    .suggests(ShopNameSuggestionProvider.create())
                     .requires(GuiShopPermission.LIST_ITEMS.require())
                     .executes(GUIShopListCommand::runSpecificShop)
                 )));
@@ -50,7 +50,7 @@ public interface GUIShopListCommand {
     }
 
     static int runSpecificShop(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        String shopName = StringArgumentType.getString(context, "shopName");
+        String shopName = StringArgument.getString(context, "shopName");
         Shop foundShop = Shop.findByName(shopName);
 
         if (foundShop == null) throw CommandErrors.SHOP_NOT_FOUND.create(shopName);

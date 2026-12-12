@@ -1,6 +1,5 @@
 package rickiewars.guishop.command.suggestions;
 
-import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
@@ -10,10 +9,23 @@ import rickiewars.guishop.economy.EconomyUtils;
 
 import java.util.concurrent.CompletableFuture;
 
-public class CurrencySuggestionProvider  implements SuggestionProvider<CommandSourceStack> {
-    @Override
-    public CompletableFuture<Suggestions> getSuggestions(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
-        MinecraftServer server = context.getSource().getServer();
+//? if >=26.4 {
+import net.minecraft.commands.suggestions.SuggestionProviders;
+//?}
+
+public final class CurrencySuggestionProvider {
+    private CurrencySuggestionProvider() {
+    }
+
+    public static SuggestionProvider<CommandSourceStack> create() {
+        //? if >=26.4 {
+        return SuggestionProviders.serverOnly((server, context, builder) -> suggest(server, builder));
+        //?} else {
+        /*return (context, builder) -> suggest(context.getSource().getServer(), builder);
+        *///?}
+    }
+
+    private static CompletableFuture<Suggestions> suggest(MinecraftServer server, SuggestionsBuilder builder) {
         String input = builder.getRemaining().toLowerCase();
 
         EconomyUtils.getCurrencies(server).forEach(currency -> {

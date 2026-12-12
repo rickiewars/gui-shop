@@ -1,19 +1,11 @@
 package rickiewars.guishop.command;
 
-import com.mojang.brigadier.ParseResults;
-import me.lucko.fabric.api.permissions.v0.PermissionCheckEvent;
-import net.fabricmc.fabric.api.util.TriState;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-//? if >=1.21.11 {
-import net.minecraft.server.permissions.LevelBasedPermissionSet;
-import net.minecraft.server.permissions.PermissionLevel;
-import net.minecraft.server.permissions.PermissionSet;
-//?}
 import rickiewars.guishop.GuiShopGameTestBase;
 
 import java.util.ArrayList;
@@ -23,14 +15,44 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
+//? if >=26.4 {
+import net.fabricmc.fabric.api.permission.v1.PermissionContext;
+import net.fabricmc.fabric.api.permission.v1.PermissionEvents;
+import net.fabricmc.fabric.api.permission.v1.PermissionNode;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.ParseBox;
+import net.minecraft.commands.ParseContext;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+//?} else {
+/*import com.mojang.brigadier.ParseResults;
+import me.lucko.fabric.api.permissions.v0.PermissionCheckEvent;
+import net.fabricmc.fabric.api.util.TriState;
+*///?}
+//? if >=1.21.11 {
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
+import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.server.permissions.PermissionSet;
+//?}
+
 public abstract class CommandTestBase extends GuiShopGameTestBase {
 
     private static final Set<String> checkedPermissionNodes = new HashSet<>();
     static {
-        PermissionCheckEvent.EVENT.register((source, permission) -> {
+        //? if >=26.4 {
+        PermissionEvents.ON_REQUEST.register(new PermissionEvents.OnRequest() {
+            @Override
+            public <T> @Nullable T handlePermissionRequest(@NonNull PermissionContext context, @NonNull PermissionNode<T> permission) {
+                checkedPermissionNodes.add(permission.key().toString());
+                return null;
+            }
+        });
+        //?} else {
+        /*PermissionCheckEvent.EVENT.register((source, permission) -> {
             checkedPermissionNodes.add(permission);
             return TriState.DEFAULT;
         });
+        *///?}
     }
 
     /** Clears permission checks recorded by the previous test so they can't bleed into this one. */
@@ -44,7 +66,7 @@ public abstract class CommandTestBase extends GuiShopGameTestBase {
     protected static void assertPermissionsChecksHaveReceived(GameTestHelper context, GuiShopPermission... expected) {
         Set<String> expectedNodes = new HashSet<>();
         for (GuiShopPermission permission : expected) {
-            expectedNodes.add(permission.node());
+            expectedNodes.add(permission.key().toString());
         }
         assertTrue(context, checkedPermissionNodes.equals(expectedNodes), "expected checked permission nodes " + expectedNodes + " but got " + checkedPermissionNodes);
     }
@@ -105,8 +127,13 @@ public abstract class CommandTestBase extends GuiShopGameTestBase {
                 result.success = ok;
                 result.result = r;
             });
-        ParseResults<CommandSourceStack> parsed = server.getCommands().getDispatcher().parse(command, source);
+        //? if >=26.4 {
+        ParseBox.Result parsed = server.getCommands().parseBox().parse(command, ParseContext.of(source));
+        Commands.performCommand(source, parsed, command);
+        //?} else {
+        /*ParseResults<CommandSourceStack> parsed = server.getCommands().getDispatcher().parse(command, source);
         server.getCommands().performCommand(parsed, command);
+        *///?}
         return result;
     }
 

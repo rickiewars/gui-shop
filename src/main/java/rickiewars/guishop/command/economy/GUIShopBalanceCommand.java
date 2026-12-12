@@ -33,7 +33,7 @@ public interface GUIShopBalanceCommand {
             .requires(GuiShopPermission.BALANCE.require())
             .executes(GUIShopBalanceCommand::showAllBalances)
             .then(Commands.argument("currency", IdentifierArgument.id())
-                .suggests(new CurrencySuggestionProvider())
+                .suggests(CurrencySuggestionProvider.create())
                 .executes(GUIShopBalanceCommand::run)
 
                 .then(GUIShopBalanceAddCommand.register())

@@ -82,9 +82,10 @@ dependencies {
 
 	modDep("net.fabricmc:fabric-loader:${project.loader_version}")
 
-	// Fabric API. This is technically optional, but you probably want it anyway.
 	modDep("net.fabricmc.fabric-api:fabric-api:${project.fabric_version}")
-	include(modDep("me.lucko:fabric-permissions-api:${project.fabric_permissions_api_version}"))
+	if (project.hasProperty("fabric_permissions_api_version")) {
+		include(modDep("me.lucko:fabric-permissions-api:${project.fabric_permissions_api_version}"))
+	}
 
 	include(modDep("eu.pb4:common-economy-api:${project.common_economy_api_version}"))
 

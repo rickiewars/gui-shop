@@ -4,13 +4,22 @@ plugins {
 	id 'dev.kikugie.stonecutter'
 }
 
-stonecutter.active '26.3'
+stonecutter.active '26.4'
 
 stonecutter.parameters {
 	replacements {
 		string(current.parsed.matches('>=1.21.11')) {
 			replace 'ResourceLocation', 'Identifier'
 			replace 'ResourceLocationArgument', 'IdentifierArgument'
+		}
+		// 26.4 rejects raw Brigadier argument types in the command tree, Mojang's wrappers keep the
+		// same static API. Import and call-site rules are kept disjoint (';' vs '.') so neither
+		// rule can match the other's output in either direction.
+		string(current.parsed.matches('>=26.4')) {
+			replace 'com.mojang.brigadier.arguments.StringArgumentType;', 'net.minecraft.commands.arguments.StringArgument;'
+			replace 'com.mojang.brigadier.arguments.LongArgumentType;', 'net.minecraft.commands.arguments.LongArgument;'
+			replace 'StringArgumentType.', 'StringArgument.'
+			replace 'LongArgumentType.', 'LongArgument.'
 		}
 		string(current.parsed.matches('>=1.21.5')) {
 			replace 'net.minecraft.gametest.framework.GameTest;', 'net.fabricmc.fabric.api.gametest.v1.GameTest;'

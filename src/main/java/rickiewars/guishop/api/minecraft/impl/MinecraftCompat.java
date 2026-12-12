@@ -1,8 +1,11 @@
 package rickiewars.guishop.api.minecraft.impl;
 
 import com.mojang.authlib.GameProfile;
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.SharedConstants;
+import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.arguments.item.ItemArgument;
 import net.minecraft.commands.arguments.item.ItemInput;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -74,6 +77,14 @@ public interface MinecraftCompat {
         );
         //?} else {
         /*return net.minecraft.data.registries.VanillaRegistries.createLookup();
+        *///?}
+    }
+
+    static ArgumentType<ItemInput> itemArgument(CommandBuildContext buildContext) {
+        //? if >=26.4 {
+        return ItemArgument.item();
+        //?} else {
+        /*return ItemArgument.item(buildContext);
         *///?}
     }
 }

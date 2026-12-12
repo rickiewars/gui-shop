@@ -1,10 +1,18 @@
 package rickiewars.guishop.command;
 
-import me.lucko.fabric.api.permissions.v0.Permissions;
 import net.minecraft.commands.CommandSourceStack;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Predicate;
+
+//? if >=26.4 {
+import net.fabricmc.fabric.api.permission.v1.PermissionNode;
+import net.fabricmc.fabric.api.permission.v1.PermissionPredicates;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.permissions.PermissionLevel;
+//?} else {
+/*import me.lucko.fabric.api.permissions.v0.Permissions;
+*///?}
 
 /**
  * Vanilla permission levels:
@@ -15,44 +23,54 @@ import java.util.function.Predicate;
  * 4: Owner has access to all commands
  */
 public enum GuiShopPermission {
-    SELL("guishop.sell", 2),
-    SELL_HAND("guishop.sell.hand", 2),
-    OPEN("guishop.open", 0),
-    OPEN_FOR_PLAYER("guishop.open.player", 2),
-    HELP("guishop.help", 2),
-    MAIN("guishop.main", 0),
-    LIST("guishop.list", 0),
-    LIST_ITEMS("guishop.list.items", 2),
-    ADD_ITEM("guishop.additem", 2),
-    REMOVE_ITEM("guishop.removeitem", 2),
-    CREATE_SHOP("guishop.create", 2),
-    DELETE_SHOP("guishop.delete", 2),
-    FORCE_SAVE("guishop.forcesave", 2),
-    RELOAD("guishop.reload", 2),
-    BALANCE("guishop.balance", 2),
-    BALANCE_ADD("guishop.balance.add", 3),
-    BALANCE_REMOVE("guishop.balance.remove", 3),
-    BALANCE_SEND("guishop.balance.send", 2),
-    TEST("guishop.test", 3);
+    SELL("sell", 2),
+    SELL_HAND("sell.hand", 2),
+    OPEN("open", 0),
+    OPEN_FOR_PLAYER("open.player", 2),
+    HELP("help", 2),
+    MAIN("main", 0),
+    LIST("list", 0),
+    LIST_ITEMS("list.items", 2),
+    ADD_ITEM("additem", 2),
+    REMOVE_ITEM("removeitem", 2),
+    CREATE_SHOP("create", 2),
+    DELETE_SHOP("delete", 2),
+    FORCE_SAVE("forcesave", 2),
+    RELOAD("reload", 2),
+    BALANCE("balance", 2),
+    BALANCE_ADD("balance.add", 3),
+    BALANCE_REMOVE("balance.remove", 3),
+    BALANCE_SEND("balance.send", 2),
+    TEST("test", 3);
 
+    private static final String NAMESPACE = "guishop";
 
-
-    private final String permission;
+    private final String path;
     private final int defaultLevel;
 
-    GuiShopPermission(String permission, int defaultLevel) {
-        this.permission = permission;
+    GuiShopPermission(String path, int defaultLevel) {
+        this.path = path;
         this.defaultLevel = defaultLevel;
     }
 
     @NotNull
     public Predicate<CommandSourceStack> require() {
-        return Permissions.require(this.permission, this.defaultLevel);
+        //? if >=26.4 {
+        return PermissionPredicates.require(PermissionNode.of(this.key()), PermissionLevel.byId(this.defaultLevel));
+        //?} else {
+        /*return Permissions.require(this.key(), this.defaultLevel);
+        *///?}
     }
 
-    public String node() {
-        return this.permission;
+    //? if >=26.4 {
+    public Identifier key() {
+        return Identifier.fromNamespaceAndPath(NAMESPACE, this.path.replace('.', '/'));
     }
+    //?} else {
+    /*public String key() {
+        return NAMESPACE + "." + this.path;
+    }
+    *///?}
 
     public int defaultLevel() {
         return this.defaultLevel;

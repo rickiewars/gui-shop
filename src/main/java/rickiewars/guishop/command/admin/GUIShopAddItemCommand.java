@@ -1,8 +1,6 @@
 package rickiewars.guishop.command.admin;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.LongArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.ChatFormatting;
@@ -10,6 +8,8 @@ import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.commands.arguments.LongArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.arguments.item.ItemArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -31,17 +31,17 @@ public interface GUIShopAddItemCommand {
         dispatcher.register(Commands.literal("guishop")
             .then(Commands.literal("additem")
                 .requires(GuiShopPermission.ADD_ITEM.require())
-                .then(Commands.argument("shopName", StringArgumentType.string())
-                    .suggests(new ShopNameSuggestionProvider())
-                    .then(Commands.argument("itemName", StringArgumentType.string())
-                        .then(Commands.argument("item", ItemArgument.item(commandRegistryAccess))
-                            .then(Commands.argument("buyItemPrice", LongArgumentType.longArg())
-                                .then(Commands.argument("sellItemPrice", LongArgumentType.longArg())
+                .then(Commands.argument("shopName", StringArgument.string())
+                    .suggests(ShopNameSuggestionProvider.create())
+                    .then(Commands.argument("itemName", StringArgument.string())
+                        .then(Commands.argument("item", MinecraftCompat.itemArgument(commandRegistryAccess))
+                            .then(Commands.argument("buyItemPrice", LongArgument.longArg())
+                                .then(Commands.argument("sellItemPrice", LongArgument.longArg())
                                     .executes(GUIShopAddItemCommand::run)
                                     .then(Commands.argument("currency", IdentifierArgument.id())
-                                        .suggests(new CurrencySuggestionProvider())
+                                        .suggests(CurrencySuggestionProvider.create())
                                         .executes(GUIShopAddItemCommand::run)
-                                        .then(Commands.argument("description", StringArgumentType.string())
+                                        .then(Commands.argument("description", StringArgument.string())
                                             .executes(GUIShopAddItemCommand::run)
                                         )))))))));
     }
@@ -50,10 +50,10 @@ public interface GUIShopAddItemCommand {
         var itemStackArgument = ItemArgument.getItem(context, "item");
         var itemStack = MinecraftCompat.createItemStack(itemStackArgument, 1);
 
-        String shopName = StringArgumentType.getString(context, "shopName");
-        String itemName = StringArgumentType.getString(context, "itemName");
-        long buyItemPrice = normalizePrice(LongArgumentType.getLong(context, "buyItemPrice"));
-        long sellItemPrice = normalizePrice(LongArgumentType.getLong(context, "sellItemPrice"));
+        String shopName = StringArgument.getString(context, "shopName");
+        String itemName = StringArgument.getString(context, "itemName");
+        long buyItemPrice = normalizePrice(LongArgument.getLong(context, "buyItemPrice"));
+        long sellItemPrice = normalizePrice(LongArgument.getLong(context, "sellItemPrice"));
 
         ResourceId currency = null;
         try {
@@ -63,7 +63,7 @@ public interface GUIShopAddItemCommand {
 
         String descriptionLine = "";
         try {
-            descriptionLine = StringArgumentType.getString(context, "description");
+            descriptionLine = StringArgument.getString(context, "description");
         } catch (IllegalArgumentException ignored) {}
 
         Shop foundShop = Shop.findByName(shopName);

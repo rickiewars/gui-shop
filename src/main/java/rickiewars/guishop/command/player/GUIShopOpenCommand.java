@@ -1,13 +1,13 @@
 package rickiewars.guishop.command.player;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.server.level.ServerPlayer;
 import rickiewars.guishop.api.gui.impl.MinecraftMenuController;
 import rickiewars.guishop.api.minecraft.impl.MinecraftPlayer;
@@ -24,8 +24,8 @@ public interface GUIShopOpenCommand {
         dispatcher.register(Commands.literal("guishop")
                 .then(Commands.literal("open")
                     .requires(GuiShopPermission.OPEN.require())
-                    .then(Commands.argument("shopName", StringArgumentType.string())
-                        .suggests(new ShopNameSuggestionProvider())
+                    .then(Commands.argument("shopName", StringArgument.string())
+                        .suggests(ShopNameSuggestionProvider.create())
                         .executes(GUIShopOpenCommand::run)
                         .then(Commands.argument("playerName", EntityArgument.player())
                             .requires(GuiShopPermission.OPEN_FOR_PLAYER.require())
@@ -33,7 +33,7 @@ public interface GUIShopOpenCommand {
     }
 
     static int run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        String shopName = StringArgumentType.getString(context, "shopName");
+        String shopName = StringArgument.getString(context, "shopName");
         Shop selectedShop = Shop.findByName(shopName);
         ServerPlayer player = getPlayer(context)
             .orElse(context.getSource().getPlayer());
