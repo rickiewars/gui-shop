@@ -66,6 +66,16 @@ public class TestInventory implements IInventory {
     }
 
     @Override
+    public int count(ResourceId matchId, Predicate<IItemStack> filter) {
+        int total = 0;
+        for (ItemStack s : slots) {
+            IItemStack slot = new MinecraftItemStack(s);
+            if (slot.itemId().equals(matchId) && filter.test(slot)) total += slot.count();
+        }
+        return total;
+    }
+
+    @Override
     public void offerOrDrop(IItemStack stack) {
         ItemStack real = unwrap(stack);
         if (real.isEmpty()) return;

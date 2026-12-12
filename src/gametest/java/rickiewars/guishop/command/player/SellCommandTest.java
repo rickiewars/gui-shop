@@ -16,6 +16,7 @@ import rickiewars.guishop.command.economy.EconomyCommandTest;
 import rickiewars.guishop.shop.Shop;
 import rickiewars.guishop.shop.ShopItem;
 
+import java.math.BigInteger;
 import java.util.List;
 
 public class SellCommandTest extends CommandTestBase {
@@ -34,6 +35,26 @@ public class SellCommandTest extends CommandTestBase {
 
         assertTrue(context, EconomyCompat.balance(account).longValueExact() > 0, "expected the account to be credited");
         assertTrue(context, player.getMainHandItem().isEmpty(), "expected the held item to be sold in full");
+        context.succeed();
+    }
+
+    @GameTest
+    public void sellHandTellsThePlayerWhenTheCreditIsRejected(GameTestHelper context) {
+        Shop shop = new Shop("sell_shop", "Sell Shop");
+        shop.getItems().add(new ShopItem("Sword", new MinecraftItemStack(new ItemStack(Items.DIAMOND_SWORD)), -1, 20, null, List.of()));
+        GUIShop.shops.add(shop);
+
+        ServerPlayer player = mockPlayer(context);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
+        EconomyAccount account = EconomyCommandTest.creditAccount(context, player);
+        BigInteger nearLimit = BigInteger.valueOf(Long.MAX_VALUE - 5);
+        EconomyCompat.setBalance(account, nearLimit);
+
+        var capture = dispatch(context, "sell hand", playerSource(player));
+
+        assertTrue(context, capture.anyMessageContains("Transaction failed"), "expected a transaction-failed message for the player");
+        assertTrue(context, !player.getMainHandItem().isEmpty(), "the held item should not be taken without payment");
+        assertValueEqual(context, EconomyCompat.balance(account), nearLimit, "balance after a rejected credit");
         context.succeed();
     }
 

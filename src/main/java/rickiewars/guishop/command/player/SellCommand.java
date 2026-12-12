@@ -42,8 +42,12 @@ public interface SellCommand {
 			for (ShopItem shopItem : shop.getItems()) {
 				if (shopItem.resembles(heldItem) && shopItem.sellPrice() >= 0) {
 					Transaction tx = new Transaction(player, shop);
-					ItemStack returnedStack = tx.sellFromItemStack(itemStack, itemStack.getCount());
-					player.setMainHandStack(new MinecraftItemStack(returnedStack));
+					try {
+						ItemStack returnedStack = tx.sellFromItemStack(itemStack, itemStack.getCount());
+						player.setMainHandStack(new MinecraftItemStack(returnedStack));
+					} catch (IllegalStateException e) {
+						throw CommandErrors.TRANSACTION_FAILED.create(e.getMessage());
+					}
 					return 0;
 				}
 			}

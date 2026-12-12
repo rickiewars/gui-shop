@@ -7,6 +7,8 @@ public interface IInventory {
 
     int count(ResourceId itemId);
 
+    int count(ResourceId matchId, Predicate<IItemStack> filter);
+
     void offerOrDrop(IItemStack stack);
 
     int remove(ResourceId matchId, int amount, Predicate<IItemStack> filter);

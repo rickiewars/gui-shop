@@ -5,6 +5,7 @@ import net.minecraft.world.item.ItemStack;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import rickiewars.guishop.EconomyTest;
+import rickiewars.guishop.api.economy.impl.CreditRejectingAccount;
 import rickiewars.guishop.api.economy.impl.EconomyCompat;
 import rickiewars.guishop.api.economy.impl.GuiShopEconomyProvider;
 import rickiewars.guishop.api.minecraft.ResourceId;
@@ -240,6 +241,17 @@ public class TransactionTest extends EconomyTest {
         assertEquals(1_000, EconomyCompat.balance(player.getAccount(economy.currencyCreditsId)).longValueExact());
     }
 
+    @Test
+    void sellFromInventoryKeepsItemsIfCreditIsRejected() {
+        player.addAccount(economy.currencyCreditsId, new CreditRejectingAccount(economy.currencyCreditsId, UUID.fromString(player.getUuid())));
+        player.giveItem(new MinecraftItemStack(new ItemStack(item, 64)));
+
+        assertThrows(IllegalStateException.class, () -> transaction.sellFromInventory(shopItem, 64));
+
+        assertEquals(64, player.getInventory().count(idOf(item)), "Items were consumed without payment");
+        assertEquals(1_000, EconomyCompat.balance(player.getAccount(economy.currencyCreditsId)).longValueExact());
+    }
+
     // -------------------------------------------------------------------------
     // Sell from Item Stack
     // -------------------------------------------------------------------------
@@ -312,6 +324,17 @@ public class TransactionTest extends EconomyTest {
         ItemStack result = transaction.sellFromItemStack(cursor, -5);
 
         assertSame(cursor, result);
+        assertEquals(1_000, EconomyCompat.balance(player.getAccount(economy.currencyCreditsId)).longValueExact());
+    }
+
+    @Test
+    void sellFromItemStackKeepsItemsIfCreditIsRejected() {
+        player.addAccount(economy.currencyCreditsId, new CreditRejectingAccount(economy.currencyCreditsId, UUID.fromString(player.getUuid())));
+        ItemStack cursor = new ItemStack(item, 64);
+
+        assertThrows(IllegalStateException.class, () -> transaction.sellFromItemStack(cursor, 64));
+
+        assertEquals(64, cursor.getCount(), "Items were consumed without payment");
         assertEquals(1_000, EconomyCompat.balance(player.getAccount(economy.currencyCreditsId)).longValueExact());
     }
 

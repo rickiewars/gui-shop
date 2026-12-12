@@ -27,6 +27,16 @@ public class MinecraftInventory implements IInventory {
     }
 
     @Override
+    public int count(ResourceId matchId, Predicate<IItemStack> filter) {
+        int total = 0;
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            IItemStack slot = new MinecraftItemStack(inv.getItem(i));
+            if (slot.itemId().equals(matchId) && filter.test(slot)) total += slot.count();
+        }
+        return total;
+    }
+
+    @Override
     public void offerOrDrop(IItemStack stack) {
         //? if >=26.3 {
         inv.placeItemBackInInventory(unwrap(stack), net.minecraft.util.Prediction.SERVER_ONLY);

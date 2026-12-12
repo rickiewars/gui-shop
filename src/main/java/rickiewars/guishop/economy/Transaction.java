@@ -1,6 +1,7 @@
 package rickiewars.guishop.economy;
 
 import eu.pb4.common.economy.api.EconomyAccount;
+import eu.pb4.common.economy.api.EconomyTransaction;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -61,12 +62,11 @@ public class Transaction {
         if (amount <= 0) return;
         if (item.sellPrice() < 0) throw new IllegalStateException("Not sellable");
 
-        int removed = player.getInventory().remove(
-            item.stack().itemId(),
-            amount,
-            item::matches
-        );
-        if (removed > 0) earn(item, item.sellPrice() * removed, false);
+        int sellable = Math.min(amount, player.getInventory().count(item.stack().itemId(), item::matches));
+        if (sellable <= 0) return;
+
+        earn(item, item.sellPrice() * sellable, false);
+        player.getInventory().remove(item.stack().itemId(), sellable, item::matches);
     }
 
     public ItemStack sellFromItemStack(ItemStack itemStack, int amount) {
@@ -101,7 +101,10 @@ public class Transaction {
 
     private void earn(ShopItem item, long amount, boolean adjustedForCondition) {
         EconomyAccount acc = player.getAccount(shop.getCurrencyId(item));
-        acc.increaseBalance(amount);
+        EconomyTransaction credit = acc.increaseBalance(amount);
+        if (credit.isFailure()) {
+            throw new IllegalStateException(credit.message().getString());
+        }
 
         if (adjustedForCondition) {
             player.sendMessage(Component.literal("Sold for " + item.formatCurrency(amount) + " (adjusted for condition)")
