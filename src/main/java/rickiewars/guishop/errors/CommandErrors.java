@@ -72,6 +72,14 @@ public interface CommandErrors {
             "Transaction failed: " + reason
         ).withStyle(ChatFormatting.RED));
 
+    DynamicCommandExceptionType REFUND_FAILED =
+        new DynamicCommandExceptionType(amount -> Component.literal(
+            "Sending " + amount + " failed, and the automatic refund failed too. The money may have been "
+                + "taken from your account without reaching the recipient. This has been recorded in the "
+                + "server log. Please check your balance and, if the amount is missing, contact an "
+                + "administrator, who can verify it in the log."
+        ).withStyle(ChatFormatting.RED));
+
     SimpleCommandExceptionType BUY_AND_SELL_BOTH_DISABLED =
         new SimpleCommandExceptionType(Component.literal(
             "An item cannot have both its buy and sell price disabled."

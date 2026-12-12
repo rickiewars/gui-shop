@@ -33,8 +33,8 @@ public class TestPlayer implements IPlayer {
         this.accounts.put(currencyId, account);
     }
 
-    public void addDefaultAccount(ResourceId currencyId) {
-        this.addAccount(currencyId, new GuiShopEconomyAccount(
+    public EconomyAccount addDefaultAccount(ResourceId currencyId) {
+        EconomyAccount account = new GuiShopEconomyAccount(
             GuiShopEconomyAccount.DEFAULT_ID,
             new GuiShopConfig.AccountDefinition(
                 currencyId.path(),
@@ -42,7 +42,9 @@ public class TestPlayer implements IPlayer {
                 GuiShopEconomyCurrency.DEFAULT_ICON_ID
             ),
             this.uuid
-        ));
+        );
+        this.addAccount(currencyId, account);
+        return account;
     }
 
     public List<Component> getReceivedMessages() {
